@@ -2,9 +2,10 @@
 
 USB/DOM Disk Image
 
-file: `XPEnoboot_DS3615xs_5.2-5644.4.img`
-
-md5sum: `59e96a63333b5c6d8911f902a23ca99f`
+```
+file: XPEnoboot_DS3615xs_5.2-5644.4.img
+md5sum: 59e96a63333b5c6d8911f902a23ca99f
+```
 
 Use `fdisk` to check image info.
 
