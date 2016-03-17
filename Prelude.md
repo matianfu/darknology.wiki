@@ -111,5 +111,77 @@ DECIMAL       HEXADECIMAL     DESCRIPTION
 ...
 ```
 
+Extract the dirty cpio image.
+
+```
+$ dd if=tmp/Image of=orig/initrd.dirty.cpio bs=1 skip=13866864
+$ ls -sail orig
+total 64300
+28910740     4 drwxrwxr-x 2 ma ma     4096 Mar 17 10:50 .
+28237326     4 drwxrwxr-x 7 ma ma     4096 Mar 17 10:35 ..
+28910787 47108 -rw-rw-r-- 1 ma ma 48230744 Mar 17 10:51 initrd.dirty.cpio
+28910741   116 -r-xr-xr-x 1 ma ma   116684 Mar 17 10:27 ldlinux.c32
+28910742    64 -r-xr-xr-x 1 ma ma    61952 Mar 17 10:27 ldlinux.sys
+28910743    24 -rwxr-xr-x 1 ma ma    24124 Mar 17 10:27 libutil.c32
+28910744    28 -rwxr-xr-x 1 ma ma    26336 Mar 17 10:27 menu.c32
+28910745     4 -rwxr-xr-x 1 ma ma      767 Mar 17 10:27 syslinux.cfg
+28910746 16948 -rwxr-xr-x 1 ma ma 17351456 Mar 17 10:27 zImage
+```
+
+Clean tmp folder and extract cpio archive here.
+```
+$ rm tmp/*
+$ cd tmp
+$ sudo cpio -id < ../orig/initrd.dirty.cpio
+$ cd ..
+$ ls -sail tmp
+total 136
+28910747  4 drwxrwxr-x 18 ma   ma    4096 Mar 17 10:58 .
+28237326  4 drwxrwxr-x  7 ma   ma    4096 Mar 17 10:35 ..
+29160991  4 drwxr-xr-x  2 root root  4096 Mar 17 10:58 bin
+29161043 44 drwxr-xr-x  6 root root 40960 Mar 17 10:58 dev
+28910788  4 drwxr-xr-x  7 root root  4096 Mar 17 10:58 etc
+28911560  0 lrwxrwxrwx  1 root root     3 Mar 17 10:58 etc.defaults -> etc
+28911445  0 lrwxrwxrwx  1 root root    11 Mar 17 10:58 init -> bin/busybox
+28910861  4 drwxr-xr-x  4 root root  4096 Mar 17 10:58 lib
+28911397  4 drwxr-xr-x  2 root root  4096 Mar 17 10:58 lib64
+28910749  0 lrwxrwxrwx  1 root root    11 Mar 17 10:58 linuxrc -> bin/busybox
+28910748 12 -rwxr-xr-x  1 root root 11414 Mar 17 10:58 linuxrc.syno
+28910860 12 -rwxr-xr-x  1 root root 11270 Mar 17 10:58 linuxrc.syno.orig
+28911447  4 drwxr-xr-x  2 root root  4096 Mar 17 10:58 mnt
+29160990  4 drwxr-xr-x  2 root root  4096 Mar 17 10:58 proc
+29160987  4 drwx------  2 root root  4096 Mar 17 10:58 root
+28911443  4 drwxr-xr-x  3 root root  4096 Mar 17 10:58 run
+29160953  4 drwxr-xr-x  2 root root  4096 Mar 17 10:58 sbin
+29160989  4 dr-xr-xr-x  2 root root  4096 Mar 17 10:58 sys
+28911446  4 drwxrwxrwt  2 root root  4096 Mar 17 10:58 tmp
+28911448  4 drwxr-xr-x  8 root root  4096 Mar 17 10:58 usr
+28911432  4 drwxr-xr-x  9 root root  4096 Mar 17 10:58 var
+28911442  4 drwxrwxrwx  2 root root  4096 Mar 17 10:58 volume1
+29160836  4 drwxr-xr-x  8 root root  4096 Mar 17 10:58 .xpenoboot
+```
+
+Now we have the extracted cpio archive, aka, the initramfs. Repack the folder to a new file.
+
+```
+$ cd tmp
+$ sudo bash -c "find . | cpio -H newc -o > ../orig/initrd.cpio"
+$ cd ..
+$ ls -sail orig
+total 111300
+28910740     4 drwxrwxr-x 2 ma ma     4096 Mar 17 11:02 .
+28237326     4 drwxrwxr-x 7 ma ma     4096 Mar 17 10:35 ..
+28911561 47000 -rw-rw-r-- 1 ma ma 48125440 Mar 17 11:02 initrd.cpio
+28910787 47108 -rw-rw-r-- 1 ma ma 48230744 Mar 17 10:51 initrd.dirty.cpio
+28910741   116 -r-xr-xr-x 1 ma ma   116684 Mar 17 10:27 ldlinux.c32
+28910742    64 -r-xr-xr-x 1 ma ma    61952 Mar 17 10:27 ldlinux.sys
+28910743    24 -rwxr-xr-x 1 ma ma    24124 Mar 17 10:27 libutil.c32
+28910744    28 -rwxr-xr-x 1 ma ma    26336 Mar 17 10:27 menu.c32
+28910745     4 -rwxr-xr-x 1 ma ma      767 Mar 17 10:27 syslinux.cfg
+28910746 16948 -rwxr-xr-x 1 ma ma 17351456 Mar 17 10:27 zImage
+```
+
+The final `initrd.cpio` file will be used in further process.
+
 
 
