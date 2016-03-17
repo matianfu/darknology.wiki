@@ -22,19 +22,17 @@ Device                             Boot Start   End Sectors Size Id Type
 XPEnoboot_DS3615xs_5.2-5644.4.img1 *       63 49151   49089  24M  e W95 FAT16 (LBA)
 ```
 
-The first partition starts from sector 63, 63 * 512 = **32256**. Create a loop device:
+The first partition starts from sector 63, 63 * 512 = **32256**. 
+
+Create a loop device for the partition and mount it:
 
 ```
 sudo losetup -o 32256 /dev/loop0 XPEnoboot_DS3615xs_5.2-5644.4.img
-```
-
-Mount the loop device:
-```
 mkdir mnt
 sudo mount -t vfat /dev/loop0 mnt
 ```
 
-Now we have the USB drive image mounted:
+Now we have the USB drive image mounted at folder `mnt`:
 ```
 $ ls -sail mnt
 total 17194
@@ -57,4 +55,61 @@ $ sudo losetup -d /dev/loop0
 ```
 
 Now we have required files.
+
+# Extrace initramfs (cpio)
+
+`binwalk` zImage file
+
+```
+$ binwalk orig/zImage 
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+16461         0x404D          xz compressed data
+....
+```
+
+Extract the xz compressed image, skipping decompression code prepended in the zImage file.
+
+```
+$ mkdir tmp
+$ dd if=orig/zImage of=tmp/xzImage bs=1 skip=16461
+$ ls -sail tmp
+total 16940
+28910747     4 drwxrwxr-x 2 ma ma     4096 Mar 17 10:37 .
+28237326     4 drwxrwxr-x 7 ma ma     4096 Mar 17 10:35 ..
+28910748 16932 -rw-rw-r-- 1 ma ma 17334995 Mar 17 10:36 xzImage
+```
+
+There are some garbage data appended in this file, `xz` will refuse to decompress it directly. So we use output stream to create the new file. `xz` complains but the output file is OK.
+
+```
+$ xz --decompress --stdout tmp/xzImage > tmp/Image
+xz: tmp/xzImage: Compressed data is corrupt
+$ ls -sail tmp
+total 71940
+28910747     4 drwxrwxr-x 2 ma ma     4096 Mar 17 10:41 .
+28237326     4 drwxrwxr-x 7 ma ma     4096 Mar 17 10:35 ..
+28910749 55000 -rw-rw-r-- 1 ma ma 62097608 Mar 17 10:41 Image
+28910748 16932 -rw-rw-r-- 1 ma ma 17334995 Mar 17 10:36 xzImage
+```
+
+Now the Image file contains the kernel and initramfs cpio file. `binwalk` will get a long list of suspicious results. The first cpio archive line is what we need. The offset is `13866864`.
+
+```
+$ binwalk tmp/Image
+
+DECIMAL       HEXADECIMAL     DESCRIPTION
+--------------------------------------------------------------------------------
+0             0x0             ELF 64-bit LSB executable, AMD x86-64, version 1 (SYSV)
+...
+...
+...
+13866864      0xD39770        ASCII cpio archive (SVR4 with no CRC), file name: ".", file name length: "0x00000002", file size: "0x00000000"
+...
+...
+...
+```
+
+
 
